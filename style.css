@@ -1,0 +1,398 @@
+:root {
+  color-scheme: dark;
+  --ground: #0b0e14;
+  --panel: #141922;
+  --line: #2a3140;
+  --text: #e4e8ef;
+  --muted: #96a0b2;
+  --accent: #7aa7ff;
+  --mirror: #5fd4ff;
+  --glide: #f59ee8;
+  --highlight: #ffd166;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.notation { margin: 4px 0 10px; }
+#motifRow:not(.showMore) .extra { display: none !important; }
+.shiftHelp { flex-basis: 100%; color: var(--muted); font-size: 0.85em; }
+.groupHead { display: flex; align-items: flex-start; gap: 8px; }
+.more { padding: 2px 8px; margin-top: 5px; font-size: 1.1em; line-height: 1; }
+.shifts { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+.shifts label { white-space: nowrap; }
+.shifts input[type=range] { width: 70px; }
+.shifts output { display: inline-block; width: 2.4em; color: var(--muted); }
+.notation summary { cursor: pointer; color: var(--accent); width: max-content; }
+.names h4 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; }
+.names ul { list-style: none; margin: 0; padding: 0; }
+.names li { margin: 3px 0; display: grid; grid-template-columns: 2.2em 1fr auto; gap: 8px; align-items: baseline; }
+.names code, .help-panel p code { font: 600 13px ui-monospace, Consolas, monospace; color: var(--text); background: #ffffff12; border-radius: 4px; padding: 0 4px; text-align: center; }
+.names .cost { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.names p { margin: 6px 0 0; color: var(--muted); }
+.help-panel p { color: var(--muted); margin: 6px 0; }
+.help-panel h3 { margin: 12px 0 0; font-size: 13px; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  color: var(--text);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+main { flex: 1; min-height: 0; display: flex; }
+#stage { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -2px; }
+#view:active { cursor: grabbing; }
+#view.drawing { cursor: crosshair; }
+#hint { position: absolute; right: 14px; bottom: 10px; margin: 0; color: var(--muted); font-size: 13px; pointer-events: none; text-shadow: 0 0 4px var(--ground), 0 0 8px var(--ground); }
+#legend { position: absolute; left: 10px; top: 10px; margin: 0; padding: 6px 10px; list-style: none; background: #0b0e14d0; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; pointer-events: none; }
+#legend:empty { display: none; }
+#legend li { display: flex; align-items: center; gap: 8px; }
+#legend svg { width: 22px; height: 16px; }
+
+#panel {
+  width: clamp(300px, 30vw, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px;
+  overflow: hidden auto;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+#picker { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 12px; }
+#picker:popover-open { display: grid; }
+.picker-panel { position: fixed; inset: auto auto 64px 16px; width: min(520px, 100vw - 32px); max-height: calc(100vh - 96px); overflow-y: auto; margin: 0; padding: 14px 16px; border: 1px solid #3a4357; border-radius: 8px; background: var(--panel); color: var(--text); box-shadow: 0 8px 28px #000a; }
+#picker section { display: flex; flex-direction: column; gap: 4px; }
+#picker h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+#picker div { display: flex; flex-wrap: wrap; gap: 4px; }
+#picker section:last-child { grid-column: 1 / -1; }
+#picker button { min-width: 48px; padding: 3px 7px; }
+article h1 { margin: 0; font-size: 26px; font-weight: 600; }
+article h2 { margin: 16px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.sub { margin: 2px 0 0; color: var(--muted); }
+.note { margin: 10px 0 0; font-size: 15px; }
+.question { margin: 12px 0 0; font-size: 16px; font-weight: 600; }
+#facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 12px 0 0; }
+#facts dt { color: var(--muted); }
+#facts dd { margin: 0; }
+#compare, #route, #quizSteps, #quizTruth { margin: 0; padding-left: 20px; }
+#quizSet { margin: 8px 0 2px; }
+#quizSet button { padding: 3px 10px; font-size: 14px; }
+#compare li, #route li, #quizSteps li, #quizTruth li { margin: 3px 0; }
+#compare button { padding: 0 8px; margin-right: 4px; }
+.answer { color: var(--muted); }
+.wrong { color: #ff9b8a; }
+.right { color: #8ee3a5; }
+
+footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+#run { grid-column: 1 / -1; }
+#run { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.group { display: contents; }
+.group h2 { margin: 0; font-size: 13px; font-weight: 600; line-height: 32px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-height: 32px; }
+/* Controls that belong together wrap onto a new line together. */
+.cluster { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cluster:not(:has(> :not([hidden]))) { display: none; }
+/* The group menu shrinks before its arrows leave it. */
+#run > .cluster:first-child { flex-wrap: nowrap; max-width: 100%; min-width: 0; }
+#run > .cluster:first-child label { min-width: 0; }
+#group { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.pair { display: flex; gap: 4px; margin-left: -4px; }
+footer label { display: flex; align-items: center; gap: 8px; }
+footer input[type=range] { width: 90px; }
+footer input[type=checkbox] { margin: 0; }
+output { font-variant-numeric: tabular-nums; min-width: 36px; }
+button, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--line);
+  border: 1px solid #3a4357;
+  border-radius: 6px;
+  padding: 5px 12px;
+}
+button { cursor: pointer; }
+button:hover, select:hover { background: #364056; }
+button:disabled, select:disabled, input:disabled { opacity: 0.45; cursor: default; }
+button[aria-pressed=true] { border-color: var(--accent); background: #24324d; }
+#play { min-width: 72px; }
+input { accent-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.help { margin-left: auto; width: 32px; height: 32px; padding: 0; border-radius: 50%; font-weight: 600; }
+.help-panel { position: fixed; inset: auto 16px 64px auto; width: min(440px, 100vw - 32px); max-height: calc(100vh - 96px); overflow-y: auto; margin: 0; padding: 14px 16px; border: 1px solid #3a4357; border-radius: 8px; background: var(--panel); color: var(--text); box-shadow: 0 8px 28px #000a; }
+.help-panel h2 { margin: 0; font-size: 15px; }
+.help-panel h2 ~ h2 { margin-top: 12px; }
+.help-panel dl { margin: 8px 0 0; }
+.help-panel dl div { display: flex; gap: 12px; padding: 3px 0; }
+.help-panel dt { flex: none; width: 112px; color: var(--muted); }
+.help-panel .key dt { display: flex; align-items: center; }
+.help-panel svg { width: 30px; height: 20px; }
+.help-panel dd { margin: 0; }
+svg .sym { fill: #fff; stroke: var(--ground); stroke-width: 1.5; }
+svg .mirror { stroke: var(--mirror); stroke-width: 3; }
+svg .glide { stroke: var(--glide); stroke-width: 2.5; stroke-dasharray: 6 4; }
+svg .domain { fill: #ffffff26; stroke: var(--text); stroke-width: 1.5; }
+svg .cell { fill: none; stroke: var(--muted); stroke-width: 2; }
+svg .focus { fill: none; stroke: var(--highlight); stroke-width: 3; }
+
+@media (max-width: 760px) {
+  body { height: auto; }
+  /* The pattern first, then the controls, so the group menu is in reach without
+     scrolling, then the description of the group. */
+  main { display: contents; }
+  #stage { flex: none; order: 0; aspect-ratio: 1; max-height: 75vh; }
+  footer { order: 1; grid-template-columns: minmax(0, 1fr); gap: 4px 0; }
+  .group h2 { line-height: 1; margin-top: 10px; }
+  .groupHead { align-items: center; }
+  .groupHead .more { margin-top: 6px; }
+  #panel { order: 2; width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .row { gap: 8px 14px; }
+  #hint { font-size: 12px; }
+}
+
+#note { position: absolute; left: 10px; bottom: 10px; max-width: min(640px, calc(100% - 20px)); margin: 0; padding: 6px 10px; background: #0b0e14e0; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; pointer-events: none; }
+#note:has(#noteText:empty) { display: none; }
+body.has-note:not(.note-hidden) #hint { display: none; }
+body.note-hidden #note { display: none; }
+body.full-screen #note, body.full-screen #hint, body.full-screen #legend { display: none; }
+.help { margin-left: 0; }
+.full-icon { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; padding: 6px; border-radius: 6px; background: #0b0e14b0; border: 1px solid var(--line); opacity: 0.7; }
+.full-icon:hover, .full-icon:focus-visible { opacity: 1; }
+.full-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+body.full-screen #fullButton { display: none; }
+/* Save image and Copy link sit to the left of the full screen icon. */
+#linkButton { right: 48px; }
+#saveButton { right: 86px; }
+body.full-screen #saveButton, body.full-screen #linkButton { display: none; }
+#toast { position: absolute; right: 10px; top: 50px; max-width: min(360px, calc(100% - 20px)); margin: 0; padding: 6px 10px; background: #0b0e14e8; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+#toast.shown { opacity: 1; }
+#shareBox { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(560px, 100vw - 32px); }
+#shareBox h2 { margin: 0; font-size: 15px; }
+#shareBox .sub { margin: 4px 0 10px; }
+#shareImg { display: block; max-width: 100%; max-height: 55vh; margin: 0 auto; border-radius: 4px; }
+#shareUrl { width: 100%; font: inherit; font-size: 14px; padding: 6px 8px; }
+.shareRow { margin: 10px 0 0; display: flex; align-items: center; gap: 10px; }
+#shareImgName { color: var(--text); overflow-wrap: anywhere; }
+.full-icon[hidden] { display: none; }
+
+/* Full screen: the pattern alone. Used when the browser's own full screen is
+   not available, and as the layout inside it. */
+body.full-screen #panel, body.full-screen footer { display: none; }
+body.full-screen main { display: flex; }
+body.full-screen #stage { position: fixed; inset: 0; z-index: 5; aspect-ratio: auto; max-height: none; background: var(--ground); }
+#stage:fullscreen { width: 100vw; height: 100vh; }
+
+@media (max-width: 760px) {
+  /* The caption goes under the pattern rather than over it. */
+  #stage { aspect-ratio: auto; max-height: none; overflow: visible; }
+  #view { position: relative; display: block; height: auto; aspect-ratio: 1; max-height: 75vh; }
+  #note { position: static; max-width: none; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--panel); }
+}
+body.full-screen #view { position: absolute; height: 100%; aspect-ratio: auto; max-height: none; }
+
+/* Archimedean tilings: the browser with pictures, the ◆ marks and the card's links. */
+#archPicker { width: min(720px, 100vw - 32px); }
+#archPicker h2 { margin: 0; font-size: 15px; }
+#archPicker .sub { margin: 4px 0 10px; }
+.arch-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; }
+.arch-card { display: flex; align-items: center; gap: 10px; padding: 6px; text-align: left; }
+.arch-card svg { flex: none; width: 72px; height: 72px; border-radius: 4px; background: var(--ground); }
+.arch-card .hyp-thumb { flex: none; width: 72px; height: 72px; border-radius: 50%; background: #161b26; }
+#hypPicker { width: min(720px, 100vw - 32px); }
+#hypPicker h2 { margin: 0; font-size: 15px; }
+#hypPicker .sub { margin: 4px 0 10px; }
+/* Cards in the group showing (the one showing is pressed as well). */
+.arch-card.here { border-color: var(--accent); }
+.arch-cards h3 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+.arch-card > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.arch-id { font-weight: 600; font-variant-numeric: tabular-nums; }
+.arch-common { font-size: 13px; }
+.arch-name, .arch-group { font-size: 12px; color: var(--muted); }
+.archMark { color: var(--highlight); font-size: 0.8em; }
+#facts button.link { padding: 0 8px; margin: 0 4px 3px 0; }
+@media (max-width: 760px) {
+  .arch-cards { grid-template-columns: 1fr; gap: 6px; }
+  .arch-card svg, .arch-card .hyp-thumb { width: 56px; height: 56px; }
+}
+
+/* The shape menu beside Shapes, dimmed while another kind of motif is showing. */
+#shapeChoice.idle { opacity: 0.6; }
+
+/* The footer's top row: Family, Group and ‹ ›, then the group's own numbers
+   (n, Triangle, Middle), then the buttons that open panels, kept at the right
+   so the numbers coming and going never push them about. */
+#groupPick { flex: 0 1 auto; }
+/* ‹ › come first, so they stay put whatever the menus show. */
+#groupPick .pair { margin-left: 0; flex: none; }
+/* On desktop the top row has the same widths in every family, so it wraps (or
+   not) the same way and ‹ › never move: the Group menu has a fixed width (its
+   list still shows the full names) and the group's settings keep room for the
+   widest, Triangle and Middle. */
+@media (min-width: 761px) {
+  #group { flex: none; width: 15em; }
+  #run > #groupParams { display: flex; flex: none; min-width: 276px; }
+}
+#family, #group { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+#family { flex: 0 1 auto; }
+#group { flex: 0 1 auto; }
+#browse { margin-left: auto; }
+.lineBreak { display: none; }
+
+/* The Motif group is three lines, so its controls keep their places: what
+   fills the pattern; how it looks; then dragging, and this motif's settings. */
+#motifRow { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#motifRow .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-height: 32px; }
+/* The first line stays even when empty (never-repeating tilings have no motif
+   buttons), so the footer is the same height in every family. */
+#motifRow .line:not(#motifWhat):not(:has(> :not([hidden]))) { display: none; }
+.more[aria-expanded=true] { border-color: var(--accent); background: #24324d; }
+.more:disabled { opacity: 0.35; }
+
+/* The picture panels share one size and position, so switching between their tabs keeps them in place. */
+#archPicker, #layoutPicker, #escherPicker, #hypPicker, #sphPicker { width: min(720px, 100vw - 32px); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.tabs button { padding: 3px 10px; }
+
+@media (max-width: 760px) {
+  /* Three lines in every family: Family, Group, ‹ ›; the group's numbers and
+     Tilings…; then All groups…, Identify a pattern and ?. */
+  #groupPick { flex: 1 1 100%; }
+  #groupPick .pickWord { display: none; }
+  #family { flex: 1 1 0; }
+  #group { flex: 1.15 1 0; }
+  #browse { display: contents; }
+  #groupParams { order: 1; }
+  #tilingsButton { order: 2; }
+  .lineBreak { display: block; order: 3; flex-basis: 100%; height: 0; margin-top: -8px; }
+  #pickerButton, #quizButton, #helpButton { order: 4; }
+  #motifRow .line { gap: 8px 14px; }
+  /* Tighter, so Triangle, Middle and Tilings… fit on one line. */
+  #run { column-gap: 8px; }
+  #groupParams label { gap: 6px; }
+  #groupParams select { padding-left: 6px; padding-right: 4px; }
+}
+
+/* The heart, left of Save image. */
+#favButton { right: 124px; }
+body.full-screen #favButton { display: none; }
+#favButton[aria-pressed=true], #discSave[aria-pressed=true] { color: var(--highlight); }
+#favButton[aria-pressed=true] { opacity: 1; }
+#favButton[aria-pressed=true] svg, #discSave[aria-pressed=true] svg { fill: currentColor; }
+.primary { border-color: var(--accent); background: #24324d; }
+
+/* Discover a pattern: one question at a time. The controls, notes and icons are
+   put away, and only the list of cards scrolls, so the pattern and the
+   buttons stay put. */
+#discoverButton { position: absolute; right: 162px; top: 10px; height: 32px; padding: 0 14px; border-color: var(--accent); background: #24324d; }
+#discoverButton:hover { background: #364056; }
+body.full-screen #discoverButton, body.discovering #discoverButton { display: none; }
+body.discovering > footer, body.discovering #card, body.discovering #note, body.discovering #hint { display: none; }
+body.discovering #favButton, body.discovering #saveButton, body.discovering #linkButton { display: none; }
+body.discovering #panel { width: clamp(380px, 40vw, 620px); padding: 0; gap: 0; overflow: hidden; }
+#discoverPane { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 20px 0; font-size: 16px; }
+#discoverPane > * { flex: none; }
+#discoverPane header { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+#discoverPane header button { padding: 4px 10px; background: none; border-color: transparent; color: var(--muted); }
+#discoverPane header button:hover { background: var(--line); color: var(--text); }
+#discBack { margin-left: -10px; }
+#discStep { color: var(--muted); margin-right: auto; }
+#discoverPane header #discClose { font-size: 1.4em; line-height: 1.1; margin-right: -10px; }
+#discTitle { font-size: 28px; line-height: 1.15; outline: none; }
+/* Room is kept for the line, so the cards don't jump as the choice changes. */
+#discNow { margin: -6px 0 0; min-height: 1.4em; color: var(--muted); }
+#discNow strong { color: var(--text); font-weight: 600; margin-right: 6px; }
+/* The question, with its Make new… button beside it where it has one. */
+#discAsk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; min-height: 40px; }
+#discExtra { padding: 7px 16px; white-space: nowrap; border-color: var(--accent); }
+#discoverPane > #discCards { flex: 1 1 0; min-height: 0; overflow-y: auto; margin: 0 -20px; padding: 2px 20px 14px; }
+#discCards, #favCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 12px; align-content: start; }
+#discCards h3 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+#discCards h3:first-child { margin-top: 0; }
+.disc-card { display: flex; flex-direction: column; min-width: 0; padding: 6px 6px 9px; text-align: left; line-height: 1.25; background: #1b212d; border-color: var(--line); }
+.disc-card canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 3px; background: var(--ground); margin-bottom: 7px; }
+.disc-card[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); }
+.disc-title { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.disc-sub { font-size: 13px; color: var(--muted); }
+.disc-swatch { display: flex; height: 8px; margin-bottom: 6px; border-radius: 2px; overflow: hidden; }
+.disc-swatch i { flex: 1; }
+#discDone { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+#discDone button { padding: 12px 16px; text-align: left; }
+#discFull span { display: block; font-size: 14px; color: var(--muted); }
+#discFull { margin-top: 14px; }
+#discBar { display: flex; align-items: center; gap: 10px; margin: 0 -20px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); }
+#discBar button { min-height: 44px; }
+#discBrowse { display: flex; gap: 4px; }
+#discPrev, #discForward { min-width: 44px; font-size: 1.2em; }
+#discSave { display: flex; align-items: center; justify-content: center; gap: 7px; }
+#discSave svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+#discSave span { min-width: 2.7em; }
+#discNext { margin-left: auto; min-width: 92px; }
+/* A narrower window: the buttons still fit on one line. */
+@media (max-width: 1130px) {
+  #discBar { padding: 10px 12px; gap: 6px; }
+  #discBar button { padding: 5px 11px; }
+  #discNext { min-width: 0; }
+  #discTitle { font-size: 24px; }
+  #discAsk { column-gap: 12px; }
+  #discExtra { padding: 7px 11px; }
+}
+
+@media (max-width: 350px) { #discoverPane #discTitle { font-size: 18px; } #discoverPane #discAsk { column-gap: 8px; } #discoverPane #discExtra { padding: 6px 8px; font-size: 14px; } #discoverPane #discBar { padding: 8px; gap: 4px; } #discoverPane #discBar button { padding: 5px 7px; } #discBar #discPrev, #discBar #discForward { min-width: 36px; } }
+
+/* The hint about dragging: presses go through its words to the pattern. */
+#discDrag { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 62px); margin: 0; display: flex; align-items: center; border-radius: 18px; background: #0b0e14c0; font-size: 14px; line-height: 1.3; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity 0.4s, visibility 0.4s; }
+#discDrag.shown { visibility: visible; opacity: 1; }
+#discDrag span { padding: 6px 0 6px 14px; }
+#discDragClose { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 18px; line-height: 1; }
+#discDrag.shown #discDragClose { pointer-events: auto; }
+body.full-screen #discDrag { display: none; }
+/* In the hint's place, once the pattern has been dragged. */
+#discReset { position: absolute; left: 10px; top: 10px; height: 36px; padding: 0 16px; border-radius: 18px; background: #0b0e14c0; font-size: 14px; }
+#discReset[hidden], body.full-screen #discReset { display: none; }
+#discZoom { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 18px; background: #0b0e14c0; font-size: 20px; line-height: 1; }
+#discZoom[hidden], body.full-screen #discZoom { display: none; }
+#discZoom input { width: min(200px, 40vw); }
+#discVary { display: flex; align-items: center; gap: 12px; }
+#discVary[hidden] { display: none; }
+#discVary input { flex: 1; max-width: 220px; }
+body.discovering #legend { display: none; }
+
+/* Favourites. */
+#favourites { width: min(720px, 100vw - 32px); }
+#favourites h2 { margin: 0; font-size: 15px; }
+#favourites .sub { margin: 4px 0 10px; }
+#favCards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.fav-card { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.fav-card .disc-card { flex: 1; }
+.fav-card.gone .disc-card { opacity: 0.35; }
+.fav-row { display: flex; gap: 5px; }
+.fav-row button { flex: 1; padding: 3px 6px; font-size: 13px; }
+
+@media (max-width: 760px) {
+  #discoverButton { right: 10px; top: 50px; }
+  /* The pattern stays at the top while the choices scroll under it, and the
+     buttons stay at the foot of the screen. */
+  body.discovering #stage { position: sticky; top: 0; z-index: 3; background: var(--ground); }
+  body.discovering:not(.full-screen) #view { height: 38vh; aspect-ratio: auto; }
+  body.discovering #panel { width: auto; overflow: visible; min-height: 62vh; }
+  #discoverPane { gap: 10px; padding: 8px 16px 0; }
+  #discoverPane > #discCards { flex: 1 0 auto; overflow: visible; margin: 0; padding: 0 0 14px; }
+  #discCards { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  #discoverPane header { position: sticky; top: 38vh; z-index: 2; margin: 0 -16px; padding: 0 16px; background: var(--panel); }
+  #discTitle { font-size: 22px; }
+  #discAsk { column-gap: 12px; }
+  #discExtra { padding: 6px 11px; }
+  #discBar { position: sticky; bottom: 0; z-index: 3; margin: 0 -16px; padding: 8px 12px; gap: 6px; }
+  #discBar button { padding: 5px 11px; }
+  #discNext { min-width: 0; }
+}

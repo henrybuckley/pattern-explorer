@@ -1,0 +1,7 @@
+{
+  "name": "2d-pattern-explorer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive explainer of the 17 two-dimensional wallpaper symmetry groups",
+  "scripts": { "test": "node --test" }
+}

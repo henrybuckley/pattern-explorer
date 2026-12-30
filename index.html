@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D Pattern Explorer</title>
+<meta name="claude:search" content="Interactive explainer of the 17 two-dimensional wallpaper symmetry groups (p1, p2, pm, pg, cm, pmm, pmg, pgg, cmm, p4, p4m, p4g, p3, p3m1, p31m, p6, p6m), with the 7 frieze groups and the rosette groups Cn and Dn (symmetry about a point), hyperbolic patterns like Escher's Circle Limit prints, drawn in a disc, and patterns on a sphere (the 14 kinds of symmetry of a ball, with the regular and semiregular polyhedra), on a ball you can spin. Pick a group and see a repeating pattern built from a motif you can change, drag or draw yourself. Switch to tiles that cover the whole plane in one to three interlocking shapes. Overlay the lattice, fundamental domain, rotation centres, mirrors and glide lines, watch a symmetry carry the pattern onto itself, and test yourself with an identify-the-pattern flowchart quiz. A step-by-step guide helps you discover a pattern you like, with new colour schemes made on the spot, and a gallery keeps your favourites. Dark page with the pattern beside a panel describing each group.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="stage">
+    <canvas id="view" tabindex="0" role="img" aria-label="A repeating pattern with the chosen symmetry. Drag to move the motif, or draw on it when the pointer is set to draw."></canvas>
+    <ul id="legend" aria-label="Key to the overlays"></ul>
+    <p id="hint"></p>
+    <p id="note"><span id="noteText" aria-live="polite"></span></p>
+    <button id="fullButton" class="full-icon" type="button" aria-label="Full screen" title="Full screen (Enter)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg></button>
+    <button id="saveButton" class="full-icon" type="button" aria-label="Save image" title="Save image: the pattern as a PNG picture (S)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 17h12"/></svg></button>
+    <button id="discoverButton" type="button" title="Find a pattern you like, one simple choice at a time (P)">Discover a pattern</button>
+    <button id="favButton" class="full-icon" type="button" aria-label="Favourite" aria-pressed="false" title="Save to favourites (V)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17S3 12.5 3 7.6A3.8 3.8 0 0 1 10 5.6a3.8 3.8 0 0 1 7 2C17 12.5 10 17 10 17z"/></svg></button>
+    <button id="linkButton" class="full-icon" type="button" aria-label="Copy link" title="Copy link: a link that opens this design (K)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5l3-3M9.2 5.8l1.4-1.4a3 3 0 0 1 4.2 4.2l-1.4 1.4M10.8 14.2l-1.4 1.4a3 3 0 0 1-4.2-4.2l1.4-1.4"/></svg></button>
+    <label id="discZoom" hidden title="Zoom: how close the pattern is (- and +)"><span aria-hidden="true">−</span><input id="discZoomRange" type="range" min="0" max="3.6" step="0.01" aria-label="Zoom"><span aria-hidden="true">+</span></label>
+    <button id="discReset" type="button" title="Put the pattern back as it was before you dragged it" hidden>Reset</button>
+    <p id="discDrag"><span id="discDragText"></span><button id="discDragClose" type="button" aria-label="Hide this hint" title="Hide this hint">×</button></p>
+    <p id="toast" role="status" aria-live="polite"></p>
+    <button id="exitFull" class="full-icon" type="button" aria-label="Leave full screen" title="Leave full screen (Escape)" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5"/></svg></button>
+  </section>
+  <aside id="panel">
+    <article id="discoverPane" hidden aria-label="Discover a pattern">
+      <header>
+        <button id="discBack" type="button" title="Back one step (Backspace)">‹ Back</button>
+        <span id="discStep"></span>
+        <button id="discFavourites" type="button" popovertarget="favourites" title="The patterns you have saved (B)">Favourites</button>
+        <button id="discClose" type="button" aria-label="Close" title="Close, and go to all the controls">×</button>
+      </header>
+      <div id="discAsk">
+        <h1 id="discTitle" tabindex="-1"></h1>
+        <button id="discExtra" type="button"></button>
+      </div>
+      <p id="discNow" aria-live="polite"><strong id="discName"></strong> <span id="discLook"></span></p>
+      <label id="discVary" hidden title="How much the tiles differ from one another, as real ones do">Handmade look <input id="discVaryRange" type="range" min="0" max="1" step="0.1"></label>
+      <div id="discCards"></div>
+      <div id="discDone" hidden>
+        <button id="discImage" type="button">Save as a picture</button>
+        <button id="discLink" type="button">Copy a link to it</button>
+        <button id="discAgain" type="button">Find another</button>
+        <button id="discFull" type="button">Open the full controls<span>Every setting, and the maths behind the pattern</span></button>
+      </div>
+      <div id="discBar">
+        <span id="discBrowse" role="group" aria-label="Go through the choices">
+          <button id="discPrev" type="button" aria-label="Previous" title="Previous (←)">‹</button>
+          <button id="discRandom" type="button" title="Any of these, at random (R)">Random</button>
+          <button id="discForward" type="button" aria-label="Next choice" title="Next choice (→)">›</button>
+        </span>
+        <button id="discSave" type="button" aria-pressed="false" title="Save this pattern to favourites (V)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17S3 12.5 3 7.6A3.8 3.8 0 0 1 10 5.6a3.8 3.8 0 0 1 7 2C17 12.5 10 17 10 17z"/></svg><span>Save</span></button>
+        <button id="discNext" type="button" class="primary">Next</button>
+      </div>
+    </article>
+    <article id="card" aria-live="polite">
+      <h1 id="name"></h1>
+      <p id="symbols" class="sub"></p>
+      <details id="notation" class="notation">
+        <summary>What the names mean</summary>
+        <div id="notationBody"></div>
+      </details>
+      <p id="look" class="note"></p>
+      <dl id="facts"></dl>
+      <h2>How it differs</h2>
+      <ul id="compare"></ul>
+      <h2>Recognising it</h2>
+      <ol id="route"></ol>
+    </article>
+    <article id="quiz" hidden aria-live="polite">
+      <h1 id="quizTitle">Which group is this?</h1>
+      <div id="quizSet" class="choices" role="group" aria-label="What the quiz covers">
+        <button type="button" data-set="wallpaper" title="Patterns that repeat in two directions: the 17 wallpaper groups">Wallpaper groups</button>
+        <button type="button" data-set="frieze" title="Patterns in a strip that repeat in one direction: the 7 friezes">Friezes</button>
+        <button type="button" data-set="both" title="Half the patterns from the 17, half friezes">Both</button>
+        <button type="button" data-set="rosette" title="Patterns about a single point: Cn or Dn, with n from 1 to 12">Rosettes</button>
+      </div>
+      <p id="quizScore" class="sub"></p>
+      <ol id="quizSteps"></ol>
+      <div id="quizAsk">
+        <p id="quizQuestion" class="question"></p>
+        <p id="quizHelp" class="sub"></p>
+        <div id="quizOptions" class="choices"></div>
+        <p><button id="quizHint" type="button"></button></p>
+        <p class="sub">Or guess straight away: All groups…, under the pattern, lists the ones to choose from.</p>
+      </div>
+      <div id="quizResult" hidden>
+        <p id="quizVerdict" class="note"></p>
+        <ol id="quizTruth"></ol>
+        <div class="choices">
+          <button id="quizNext" type="button">Next pattern</button>
+          <button id="quizExplore" type="button">Explore this group</button>
+        </div>
+      </div>
+    </article>
+  </aside>
+</main>
+<footer>
+  <div class="row" id="run">
+    <span class="cluster" id="groupPick"><span class="pickWord" aria-hidden="true">Group</span>
+      <span class="pair">
+        <button id="prev" type="button" aria-label="Previous group" title="Previous group (←)">‹</button>
+        <button id="next" type="button" aria-label="Next group" title="Next group (→)">›</button>
+      </span>
+      <select id="family" aria-label="Family of groups" title="Which family of groups: wallpaper patterns, friezes, rosettes, hyperbolic patterns, patterns on a sphere, or tilings that never repeat"></select>
+      <select id="group" aria-label="Group" title="The group, within its family. ◆ marks the groups with Archimedean tilings (← and → step through every group)"></select></span>
+    <span class="cluster" id="groupParams">
+      <label class="onlyRosette" hidden title="How many times the rosette repeats round its centre: the n of Cn and Dn ([ and ])">n <select id="rosetteN"></select></label>
+      <label class="onlySphereN" hidden title="How many times the pattern turns round its main axis, from pole to pole: the n of nn, *nn, 22n and the others ([ and ])">n <select id="sphN"></select></label>
+      <label class="onlyHyperbolic" hidden title="The triangle: the orders of its three corners, p, q and r. Its angles are 180°/p, 180°/q and 180°/r, which add up to less than 180° ([ and ])">Triangle <select id="hypTriple"></select></label>
+      <label class="onlyHyperbolic" hidden title="Which corner of the triangle sits in the middle of the disc. With Tiles and one tile shape, it also picks which tiles you see: the regular tiling {7,3} or {3,7}, for example">Middle <select id="hypCentre"></select></label>
+    </span>
+    <span class="cluster" id="browse">
+      <button id="pickerButton" type="button" popovertarget="picker" title="Every group, family by family, as buttons; ◆ marks the groups with Archimedean tilings (A)">All groups…</button>
+      <button id="tilingsButton" type="button" popovertarget="archPicker" title="Tilings with a picture of each (H)">Tilings…</button>
+      <span class="lineBreak" aria-hidden="true"></span>
+      <button id="quizButton" type="button" title="Test yourself on a random pattern (Q)">Identify a pattern</button>
+      <button id="helpButton" class="help" type="button" popovertarget="help" aria-label="About and controls" title="About this app, the controls and the key (?)">?</button></span>
+  </div>
+  <div class="group" role="group" aria-labelledby="motifTitle">
+    <div class="groupHead"><h2 id="motifTitle">Motif</h2><button id="moreButton" class="more" type="button" aria-expanded="false" aria-controls="motifRow" aria-label="More options" title="More options: show the less used settings">⋯</button></div>
+    <div id="motifRow">
+      <div class="line" id="motifWhat">
+        <span id="motifs" class="choices notPenrose" role="group" aria-label="What fills the pattern"></span>
+        <span class="choices" id="find">
+          <button id="favouritesButton" type="button" popovertarget="favourites" title="The patterns you have saved (B)">Favourites…</button>
+        </span>
+      </div>
+      <div class="line" id="motifLook">
+        <button id="design" type="button" title="A new random design in this group's symmetry: tile shapes, colours and grout (N)">New design</button>
+        <label title="Colour scheme. Plain is the blue and orange that show the symmetry most clearly; New design picks one at random">Colours <select id="paletteChoice"></select></label>
+        <label title="What the tiles are made of, or how they are painted: each tile keeps its shape and colour. New design sometimes picks one">Finish <select id="finish"></select></label>
+        <label title="How much the tiles differ from one another, as real tiles do. At 0 every copy is exactly alike, so the symmetry is exact">Variation <input id="variation" type="range" min="0" max="1" step="0.1"> <output id="variationOut"></output></label>
+      </div>
+      <div class="line" id="motifSettings">
+        <span class="cluster notPenrose"><span class="choices" role="group" aria-label="What dragging on the pattern does">
+          <button id="toolMove" type="button" aria-pressed="true" title="Drag the pattern to move the motif (D)">Move</button>
+          <button id="toolDraw" type="button" aria-pressed="false" title="Draw on the pattern: every stroke is copied by the symmetry (D)">Draw</button>
+          <button id="toolPan" type="button" aria-pressed="false" hidden title="Drag to slide the whole disc: a slide of the hyperbolic plane, which carries copies from the rim to the middle">Slide</button>
+        </span>
+        <button id="clear" type="button" title="Remove what you have drawn (Backspace removes the last stroke)">Clear drawing</button></span>
+        <span class="cluster"><label class="onlyTiles" title="How many different shapes of tile (T switches to tiles)">Tile shapes <select id="tileShapes">
+          <option value="u" hidden></option>
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+        </select></label>
+        <label class="onlyTiles" title="Bend the tile edges in matching pairs, so the tiles lock together">Interlock <input id="interlock" type="range" min="0" max="1" step="0.05"> <output id="interlockOut"></output></label></span>
+        <label class="onlyLayout" hidden title="The layout: picking one in another group goes there">Layout <select id="layoutChoice"></select></label>
+        <label class="onlyLayoutRatio" hidden title="The tile's proportion, short side to long side (for hopscotch, small square to big)">Proportion <select id="layoutRatio"></select></label>
+        <label class="onlyLayout" hidden title="How the tiles are coloured: by size, by which way they lie, or alternating so no two side by side match. Colours can keep less symmetry than the tiles; the note says how much">Colour by <select id="layoutColour">
+          <option value="shape">Size</option>
+          <option value="direction">Direction</option>
+          <option value="checker">Alternating</option>
+        </select></label>
+        <label class="onlyLayout extra" hidden title="How wide the joints between the tiles are, as a share of a tile's short side">Grout <input id="layoutGrout" type="range" min="0" max="0.2" step="0.01"> <output id="layoutGroutOut"></output></label>
+        <label class="onlyArch" hidden title="All 11 Archimedean tilings, named by the polygons round every corner (4.8.8 is a square and two octagons), each with its group: picking one in another group goes there">Tiling <select id="archTiling"></select></label>
+        <label class="onlyArch" hidden title="How the tiles are coloured: by shape, by which way they face, or by position (tiles the symmetry can swap match)">Colour by <select id="archColour">
+          <option value="shape">Shape</option>
+          <option value="direction">Direction</option>
+          <option value="kind">Position</option>
+          <option value="checker">Chequerboard</option>
+        </select></label>
+        <label class="onlyEscher" hidden title="Ready-made designs in the style of Escher, and every tiling type, each one tile copied by its group: picking one in another group goes there">Design <select id="escherDesign"></select></label>
+        <span class="cluster"><label class="onlyEscher" hidden title="Show white dots on the outlined tile: drag one to bend that edge, and the matching edge follows. Double-click an edge to add a dot, or a dot to remove it"><input id="escherEdit" type="checkbox"> Reshape</label>
+        <button id="escherReset" class="onlyEscher" hidden type="button" title="Put the tile back as it was designed">Undo reshaping</button></span>
+        <label class="onlyPenrose" hidden title="How the tiles are coloured">Colour by <select id="penroseColour">
+          <option value="tile">Tile</option>
+          <option value="direction">Direction</option>
+          <option value="corners">Corner types</option>
+          <option value="halves">Halves</option>
+          <option value="cluster">Cluster</option>
+        </select></label>
+        <label class="onlyGrid" hidden title="How many directions of lines: this sets the kind of symmetry">Directions <select id="gridOrder">
+          <option value="5">5 (Penrose)</option>
+          <option value="7">7</option>
+          <option value="8">8 (Ammann–Beenker)</option>
+          <option value="12">12</option>
+        </select></label>
+        <label class="onlyDeflate notP1" hidden title="Penrose's matching arcs: they join across the edges into curves and loops"><input id="penroseArcs" type="checkbox"> Arcs</label>
+        <label hidden title="Ammann's bars: short segments on each tile (one in each of five directions on a rhomb, three on a kite or dart); they join into five families of unbroken straight lines, spaced long and short in the golden ratio"><input id="penroseAmmann" type="checkbox"> Ammann bars</label>
+        <label class="onlyMono" hidden title="Outline the clusters the tiling is built from. Hats: four kinds of cluster, H, T, P and F, grouped into bigger clusters of the same four kinds. Spectres: clusters of 8 or 9 tiles in nine kinds, grouped the same way"><input id="monoClusters" type="checkbox"> Cluster outlines</label>
+        <label class="onlyDeflate extra" hidden title="For kites and darts, or pentagons and stars, what sits at the centre; for rhombs, the wheel they grow from">Start <select id="penroseStart">
+          <option value="sun">Sun</option>
+          <option value="star">Star</option>
+        </select></label>
+        <label class="onlyDeflate notP1 extra" hidden title="Bend the edges in matching pairs; the tiles then fit only as Penrose's rules allow">Bend <input id="penroseBend" type="range" min="0" max="1" step="0.05"> <output id="penroseBendOut"></output></label>
+        <label class="onlyMono extra" hidden title="Which size of cluster to outline: 1 is the smallest; each level is made of clusters from the level below">Level <select id="monoLevel">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+        </select></label>
+        <label class="onlyHats extra" hidden title="Change the lengths of the hat's two kinds of edge. Every shape on the way tiles in exactly the same arrangement: from the chevron (short edges shrunk to nothing) through the hat and the turtle to the comet (long edges shrunk to nothing)">Shape <input id="hatShape" type="range" min="0" max="90" step="1" list="hatShapeMarks"> <output id="hatShapeOut"></output></label>
+        <datalist id="hatShapeMarks"><option value="0"></option><option value="30"></option><option value="60"></option><option value="90"></option></datalist>
+        <label class="onlySpectres extra" hidden title="Bend every edge into the same S-shaped curve. The tiles still fit together exactly, but a mirror-image spectre no longer could"><input id="spectreCurves" type="checkbox"> Curved edges</label>
+        <span class="onlyGrid extra shiftHelp" hidden>γ1, γ2, …: how far each family of parallel lines is slid sideways, from 0 to 1 (a whole spacing). Equal values give an exact centre of symmetry; uneven ones almost never do.</span>
+        <span id="gridShifts" class="onlyGrid extra shifts" hidden role="group" aria-label="How far each family of lines is slid"></span>
+        <span class="cluster"><label class="onlyGrid5 extra" hidden title="Keep the five shifts adding up to a whole number, which makes a true Penrose tiling"><input id="gridPenrose" type="checkbox"> Penrose rule</label>
+        <button id="gridSymmetric" class="onlyGrid extra" hidden type="button" title="Make every shift the same: a tiling with an exact centre of symmetry">Equal shifts</button>
+        <button id="gridRandom" class="onlyGrid extra" hidden type="button" title="Random shifts: almost always no exact symmetry, only near-symmetry">Random shifts</button></span>
+        <span class="cluster"><label class="notPenrose notArch extra" title="Turn the motif (&lt; and &gt; after clicking the pattern)">Turn <input id="angle" type="range" min="0" max="360" step="1"> <output id="angleOut"></output></label>
+        <label class="notPenrose notArch extra" title="Make the motif bigger or smaller">Size <input id="size" type="range" min="0.3" max="2.5" step="0.05"> <output id="sizeOut"></output></label>
+        <button id="reset" class="notPenrose notArch extra" type="button" title="Put the motif back in its fundamental domain, at its usual turn and size">Reset position</button></span>
+      </div>
+    </div>
+  </div>
+  <div class="group" role="group" aria-labelledby="showTitle">
+    <h2 id="showTitle">Show</h2>
+    <div class="row">
+      <label title="Lattice: the cell the pattern repeats by sliding (L)"><input id="showLattice" type="checkbox"> Lattice</label>
+      <label title="Fundamental domain: the smallest piece the copies are made from (F)"><input id="showDomain" type="checkbox"> Fundamental domain</label>
+      <label title="Rotation centres: the points it turns about, marked by how far (R)"><input id="showCentres" type="checkbox"> Rotation centres</label>
+      <label title="Mirrors: the lines it reflects in (M)"><input id="showMirrors" type="checkbox"> Mirrors</label>
+      <label title="Glides: the lines it reflects in and then slides along (G)"><input id="showGlides" type="checkbox"> Glides</label>
+      <label title="The note about the pattern, at the foot of the pattern (I)"><input id="showNote" type="checkbox" checked> Note</label>
+      <label title="Mirror images in a second colour (C)"><input id="colour" type="checkbox"> Colour mirror images</label>
+      <label title="How many cells fit across the view (- and +)">Zoom <input id="zoom" type="range" min="1" max="12" step="0.5"> <output id="zoomOut"></output></label>
+    </div>
+  </div>
+  <div class="group" id="actGroup" role="group" aria-labelledby="actTitle">
+    <h2 id="actTitle">Act it out</h2>
+    <div class="row">
+      <span id="demos" class="choices"></span>
+      <span class="cluster"><button id="play" type="button" title="Play or pause the symmetry being acted out (Space)">Play</button>
+      <label title="How fast the symmetry moves the pattern">Playback speed <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1"> <output id="speedOut"></output></label></span>
+    </div>
+  </div>
+  <nav id="picker" class="picker-panel" popover aria-label="Choose a group"></nav>
+  <nav id="archPicker" class="picker-panel" popover aria-labelledby="archPickerTitle">
+    <h2 id="archPickerTitle">Archimedean tilings</h2>
+    <p class="sub">Regular polygons, edge to edge, with every corner alike. There are exactly 11. Each is named by the polygons round a corner (4.8.8: a square and two octagons) and shown in its own wallpaper group.</p>
+    <div id="archCards" class="arch-cards"></div>
+  </nav>
+  <nav id="layoutPicker" class="picker-panel" popover aria-labelledby="layoutPickerTitle">
+    <h2 id="layoutPickerTitle">Tile layouts</h2>
+    <p class="sub">The patterns tilers lay with tiles you can buy, rectangles and squares in everyday proportions (and a few other shapes). Each one repeats, so each belongs to one of the 17 wallpaper groups: pick one to see it in its group, with its mirrors, glides and turn centres. Proportion, Colour by and (under ⋯) Grout and Turn change it.</p>
+    <div id="layoutCards" class="arch-cards"></div>
+  </nav>
+  <nav id="escherPicker" class="picker-panel" popover aria-labelledby="escherPickerTitle">
+    <h2 id="escherPickerTitle">Escher-style tiles</h2>
+    <p class="sub">One tile, bent into a creature or a shape, covering the plane with no gaps. Each edge is bent to match the edge it meets, so the copies lock together: slid across, flipped, or turned about a corner or the middle of an edge, as the group allows. The ready-made designs are new, made in the manner of M.C. Escher&rsquo;s tilings; below them are all 81 tiling types (from Craig S. Kaplan&rsquo;s tactile library), grouped by wallpaper group. Pick one, then drag the white dots to reshape it.</p>
+    <div id="escherCards" class="arch-cards"></div>
+  </nav>
+  <nav id="hypPicker" class="picker-panel" popover aria-labelledby="hypPickerTitle">
+    <h2 id="hypPickerTitle">Hyperbolic tilings</h2>
+    <p class="sub">Regular polygons, edge to edge, with every corner alike, on the hyperbolic plane. Each comes from a triangle: put a corner at a corner of the triangle, on a side or in the middle, and join it to its mirror images. The regular tilings come in dual pairs, such as {7,3} and {3,7}: put a corner in the middle of every tile of one and you get the other. Each is named by the polygons round a corner (3.7.3.7: triangle, heptagon, triangle, heptagon). Triangles with two equal corners give fewer of their own, and *444 none.</p>
+    <div id="hypCards" class="arch-cards"></div>
+  </nav>
+  <nav id="sphPicker" class="picker-panel" popover aria-labelledby="sphPickerTitle">
+    <h2 id="sphPickerTitle">Polyhedra as tilings of the sphere</h2>
+    <p class="sub">Puff a regular or semiregular polyhedron out onto a ball and its faces tile the sphere: regular polygons, edge to edge, with every corner alike. Each comes from a kaleidoscope triangle: put a corner at a corner of the triangle, on a side or in the middle, and join it to its mirror images. Each is named by the polygons round a corner (5.6.6: a pentagon and two hexagons, the football). The five regular ones come in pairs: the cube and octahedron, the dodecahedron and icosahedron, and the tetrahedron with itself. The snub cube and snub dodecahedron, which have no mirrors, are not here.</p>
+    <div id="sphCards" class="arch-cards"></div>
+  </nav>
+  <section id="favourites" class="picker-panel" popover aria-labelledby="favTitle">
+    <h2 id="favTitle">Favourites</h2>
+    <p id="favNote" class="sub"></p>
+    <div id="favCards"></div>
+  </section>
+  <section id="shareBox" class="picker-panel" popover aria-label="Save or share the design">
+    <div id="shareImage" hidden>
+      <h2>Save the picture</h2>
+      <p class="sub">Downloads are blocked inside this page, so right-click or long-press the picture and choose to save it. Suggested name: <span id="shareImgName"></span></p>
+      <img id="shareImg" alt="The pattern, ready to save">
+    </div>
+    <div id="shareLink" hidden>
+      <h2>Link to this design</h2>
+      <p class="sub">Copying was blocked here, so select the link and copy it. <span id="shareLinkNote"></span></p>
+      <input id="shareUrl" type="text" readonly aria-label="Link to this design">
+    </div>
+    <p class="shareRow"><button id="copyImage" type="button">Copy picture</button><button type="button" popovertarget="shareBox" popovertargetaction="hide">Close</button><span id="copyImageDone" class="sub"></span></p>
+  </section>
+  <section id="help" class="help-panel" popover aria-label="About and help">
+    <h2>About this app</h2>
+    <p>Every repeating pattern on a flat surface, from wallpaper and fabric to a tiled wall, has a <strong>symmetry group</strong>: the set of moves that carry the pattern exactly onto itself. There are four kinds of move: slides (translations), turns about a point (rotations), reflections in a mirror line, and glide reflections, which reflect and then slide along the same line. Patterns that repeat in two directions turn out to fall into exactly 17 such groups, the <strong>wallpaper groups</strong>, however different they look. This app shows each one, lets you see its turns, mirrors and glides, act them out and draw or tile inside them, and teaches you to recognise a group by eye.</p>
+    <p><strong>Friezes</strong> are patterns that repeat along one direction only, in a strip: borders, braids, a row of tiles round a bathroom. There are exactly 7 kinds, listed under Friezes in All groups. Each has a crystallographic name with four places (as in p2mg: p, the largest turn, then m or 1 for mirrors across the strip, then m, g or 1 for a mirror, a glide or nothing along its middle), an orbifold name, and a nickname from John Conway: hop, step, sidle, spinning hop, spinning sidle, jump and spinning jump. Their flowchart is short: a mirror across the strip? A mirror along it? A glide? Half turns? In the quiz, choose Friezes or Both to practise them.</p>
+    <p><strong>Rosettes</strong> are patterns about a single point, with no slides at all: rose windows, hubcaps, flowers, snowflakes. There are two kinds for every n: <strong>Cn</strong>, with only the n turns about the centre (orbifold <code>n</code>, like a pinwheel), and <strong>Dn</strong>, which adds n mirrors through the centre (orbifold <code>*n</code>, like a flower). C1 has no symmetry at all and D1 a single mirror. They are under Rosettes in the Family menu, as Cn and Dn, with n (1 to 12) chosen beside the Group menu, and in All groups. Only n = 1, 2, 3, 4 and 6 can be the symmetry at a point of a repeating pattern (the crystallographic restriction); the Penrose tiling's centre is D5. In the quiz, choose Rosettes to practise them: are there mirrors, and how many times does the pattern repeat round the centre?</p>
+    <p><strong>Hyperbolic patterns</strong>, like M. C. Escher's Circle Limit prints, need more room than a flat surface has. Put three mirrors together at angles of 180°/p, 180°/q and 180°/r, and their reflections copy the triangle between them over and over. On a flat wall that only works when the angles add up to exactly 180° (90° + 60° + 30°, say, which gives p6m). When they add up to less, as 90° + 60° + 25.7° do for *237, the triangles fit together only on the <em>hyperbolic plane</em>, a surface where the angles of every triangle add up to less than 180° and there is more and more room the further out you go. The app draws it the way Escher did, in Poincaré's disc: the whole infinite plane squeezed inside a circle, with true angles but lengths shrinking towards the rim, so copies that are really all the same size look smaller there, and straight lines look like arcs that meet the rim at right angles. Under Hyperbolic in the Family menu (and in All groups) are the kaleidoscopes <strong>*pqr</strong>, with mirrors, and their turns alone, <strong>pqr</strong>; Triangle picks p, q and r, and Middle which corner sits in the middle of the disc. With Tiles and one tile shape you get the regular hyperbolic tilings, such as {7,3} (heptagons, three round every corner) or {5,4}; Tilings… shows them with the other tilings by regular polygons with every corner alike, such as 3.7.3.7 and 4.6.14. Slide drags the whole disc: a slide of the hyperbolic plane. Act it out shows its turns, reflections, glides and slides. They are not in the quiz.</p>
+    <p><strong>Patterns on a sphere</strong> close the story. Patterns about a point and patterns on a ball cost less than 2 in Conway's orbifold names, flat repeating patterns exactly 2, hyperbolic ones more. A ball's symmetry is one of just 14 kinds. Seven are families with a number n, like a pyramid (<code>*nn</code>), a prism or drum (<code>*22n</code>), an antiprism or a tennis ball's seam (<code>2*n</code>), a propeller (<code>nn</code>) and their relatives <code>n*</code>, <code>n×</code> and <code>22n</code>. The other seven are the turns and mirrors of the regular solids: the tetrahedron (<code>332</code>, <code>*332</code>), the cube and octahedron (<code>432</code>, <code>*432</code>, and <code>3*2</code>, a volleyball's) and the dodecahedron and icosahedron (<code>532</code>, <code>*532</code>, with 120 copies). Each costs exactly 2 − 2/(number of copies). They are under Sphere in the Family menu and in All groups, with n chosen beside the Group menu. The pattern is drawn on a ball: Spin (or dragging off the ball) turns it, and only the front half shows. With Tiles you get tiles round seed points, and Tilings… shows the five regular polyhedra, the Archimedean ones that a kaleidoscope makes and some prisms, puffed out onto the ball. Act it out shows turns about each kind of axis, a reflection, and for <code>n×</code> the move that turns and reflects at once. They are not in the quiz.</p>
+    <p>The <strong>Penrose tiling</strong> is added as an extra. A turn of 72°, a fifth of a circle, is impossible in any repeating pattern, yet the Penrose tiling is full of five-fold stars and flowers. It manages this by never repeating: no slide carries it onto itself. The version shown has one exact 5-fold centre, with five mirrors through it. Everywhere else its symmetry is only a <em>pseudo</em> 5-fold symmetry: every patch, however large, turns up again and again across the plane, and turned copies of it at every multiple of 36° turn up just as often, but the whole tiling never lines up with itself. Crystals with this kind of order, quasicrystals, were found in 1982.</p>
+    <p>Under Never repeating in the Family menu there are rhombs and kites and darts (two tiles each) and also <strong>Pentagons and stars</strong>, Penrose's first aperiodic tiling from 1974: regular pentagons, five-pointed stars, boats (three points of a star) and thin diamonds, all with the same edge. Its pentagons come in three kinds, set apart by his matching rules; here they are three blues, by how many pentagons each one touches.</p>
+    <p>Penrose's kites and darts and rhombs need two tiles. Whether a <em>single</em> shape could tile the plane only without repeating stayed open until 2023, when David Smith, Joseph Myers, Craig Kaplan and Chaim Goodman-Strauss found the <strong>hat</strong>, which needs some mirror-image copies, and then the <strong>spectre</strong>, which needs none. Both are under Never repeating in the Family menu. They have no exact symmetry at all.</p>
+    <h2 id="helpTitle">Controls</h2>
+    <dl>
+      <div><dt>Group</dt><dd>Two menus: the family (wallpaper, friezes, rosettes, hyperbolic, sphere, never repeating), then the group within it. A rosette's n, a sphere family's n and a hyperbolic triangle are chosen beside them.</dd></div>
+      <div><dt>← →</dt><dd>Previous and next group, through every family in turn (or ‹ ›)</dd></div>
+      <div><dt>A</dt><dd>All groups…: every group as a button, family by family, the wallpaper groups sorted by lattice; in the quiz, pick one to guess</dd></div>
+      <div><dt>P</dt><dd>Discover a pattern: a simple guide, one choice at a time, with the controls put away until you want them. ← and → go through the choices, R picks one at random, N makes new versions or new colours, Backspace goes back a step</dd></div>
+      <div><dt>V</dt><dd>Save the pattern to favourites, or remove it (the heart icon)</dd></div>
+      <div><dt>B</dt><dd>Favourites…: a gallery of the patterns you have saved in this browser</dd></div>
+      <div><dt>[ ]</dt><dd>On a rosette, one fewer or one more copy round the centre (n); on a hyperbolic pattern, the previous or next triangle; on a sphere family, a smaller or bigger n</dd></div>
+      <div><dt>Drag</dt><dd>Moves the motif; every copy follows. With Draw on, drawing adds strokes, and each is copied by the symmetry. On a hyperbolic pattern, with Slide on, it slides the whole disc. On a sphere, with Spin on or off the ball, it spins the ball.</dd></div>
+      <div><dt>Click the pattern</dt><dd>Then the arrow keys move the motif, &lt; and &gt; turn it, Backspace removes the last stroke</dd></div>
+      <div><dt>L F R M G</dt><dd>Lattice, fundamental domain, rotation centres, mirrors, glides</dd></div>
+      <div><dt>C</dt><dd>Colour mirror images</dd></div>
+      <div><dt>I</dt><dd>The note at the foot of the pattern, on or off</dd></div>
+      <div><dt>D</dt><dd>Switch between Move and Draw (Slide on a hyperbolic pattern and Spin on a sphere sit beside them)</dd></div>
+      <div><dt>N</dt><dd>New design: random tiles, colours and grout, keeping the group's symmetry</dd></div>
+      <div><dt>T</dt><dd>Tiles that cover the whole plane, or back to the motif</dd></div>
+      <div><dt>H</dt><dd>Tilings…: tilings with a picture of each, for this family. On a flat pattern, a panel with three tabs: Archimedean tilings (the 11 tilings by regular polygons, edge to edge, with every corner alike, in cmm, p4m, p4g, p6 and p6m, marked ◆ in the menus), Tile layouts and Escher-style tiles. On a hyperbolic pattern, the hyperbolic tilings; on a sphere, the polyhedra. Pick one to see it in its own group. Once an Archimedean tiling is showing, the Tiling menu lists all 11, and ‹ › keep showing them in each group that has one.</dd></div>
+      <div><dt>E</dt><dd>Escher-style tiles: creatures and shapes, one tile bent and copied by its group, with a picture of each; pick one, then drag the white dots to reshape it</dd></div>
+      <div><dt>Y</dt><dd>Tile layouts: the patterns tilers lay, such as stack bond, subway, herringbone, chevron, basketweave, hopscotch, Versailles, hexagon and fish scale, with a picture of each. Pick one to see it in its wallpaper group. Proportion sets the tile's shape (1:2 is twice as long as wide), Colour by colours it by size, direction or alternately, and under ⋯ Grout sets the joints and Turn turns the whole layout. Changing the group goes to a layout in that group if there is one. The Layout button beside Archimedean shows one in the current group.</dd></div>
+      <div><dt>⋯</dt><dd>More options: the less used settings for this pattern, such as Turn, Size and Reset position for a motif, Grout for a layout, Start and Bend for Penrose tilings. Greyed out when there are none.</dd></div>
+      <div><dt>Enter</dt><dd>Full screen; Escape comes back</dd></div>
+      <div><dt>S</dt><dd>Save image: the pattern as a PNG, about 2400 pixels on its long side, with any overlays that are on but without the key or note (the ↓ icon at the top right of the pattern)</dd></div>
+      <div><dt>K</dt><dd>Copy link: a link that opens exactly this design, drawing included if it is short enough (the link icon beside it)</dd></div>
+      <div><dt>- +</dt><dd>Zoom out and in</dd></div>
+      <div><dt>Space</dt><dd>Play and pause the symmetry being acted out</dd></div>
+      <div><dt>Q</dt><dd>Identify a pattern, a quiz; Escape goes back</dd></div>
+    </dl>
+    <h2>Reading the page</h2>
+    <dl class="key">
+      <div><dt><svg viewBox="-10 -10 20 20"><ellipse rx="8" ry="4.5" class="sym"/></svg></dt><dd>Half-turn (2-fold) centre: turning 180° about it leaves the pattern unchanged</dd></div>
+      <div><dt><svg viewBox="-10 -10 20 20"><polygon points="0,-8 6.9,4 -6.9,4" class="sym"/></svg></dt><dd>3-fold centre: a turn of 120°</dd></div>
+      <div><dt><svg viewBox="-10 -10 20 20"><rect x="-6" y="-6" width="12" height="12" class="sym"/></svg></dt><dd>4-fold centre: a quarter turn</dd></div>
+      <div><dt><svg viewBox="-10 -10 20 20"><polygon points="8,0 4,6.9 -4,6.9 -8,0 -4,-6.9 4,-6.9" class="sym"/></svg></dt><dd>6-fold centre: a turn of 60°. Each point is marked with its largest turn only.</dd></div>
+      <div><dt><svg viewBox="-10 -10 20 20"><polygon points="0,-8.5 4.3,-7.4 7.4,-4.3 8.5,0 7.4,4.3 4.3,7.4 0,8.5 -4.3,7.4 -7.4,4.3 -8.5,0 -7.4,-4.3 -4.3,-7.4" class="sym"/></svg></dt><dd>A rosette's centre is drawn as a polygon with as many sides as its turn has (here 12).</dd></div>
+      <div><dt><svg viewBox="-10 -10 20 20"><polygon points="0,-8.5 8.1,-2.6 5,6.9 -5,6.9 -8.1,-2.6" class="sym"/></svg></dt><dd>5-fold centre: a turn of 72°. Only the Penrose tiling has one: no repeating pattern can.</dd></div>
+      <div><dt><svg viewBox="0 -10 30 20"><line x1="0" y1="0" x2="30" y2="0" class="mirror"/></svg></dt><dd>Mirror line: each copy has its reflection directly opposite</dd></div>
+      <div><dt><svg viewBox="0 -10 30 20"><line x1="0" y1="0" x2="30" y2="0" class="glide"/></svg></dt><dd>Glide line: reflect across it, then slide half a lattice step along it. Drawn only where it is not also a mirror.</dd></div>
+      <div><dt><svg viewBox="0 -10 30 20"><rect x="2" y="-7" width="26" height="14" class="domain"/></svg></dt><dd>Fundamental domain: the smallest piece that the group's copies spread over the whole plane, with no gaps or overlaps</dd></div>
+      <div><dt><svg viewBox="0 -10 30 20"><rect x="2" y="-7" width="26" height="14" class="cell"/></svg></dt><dd>Cell of the lattice: the pattern repeats by sliding it whole steps along its sides</dd></div>
+      <div><dt>Colours</dt><dd>With Colour mirror images on, blue copies are turned or slid versions of the motif and orange ones are reflected. With Fundamental domain on, the original inside it is drawn brighter; every other copy is made from it. With tiles, each tile shape has its own pair of colours.</dd></div>
+    </dl>
+    <h2>Reading the names</h2>
+    <p><strong>Crystallographic names</strong> (as in p4m) read left to right: <code>p</code> or <code>c</code> for a primitive or centred cell; then the largest turn, <code>1</code>, <code>2</code>, <code>3</code>, <code>4</code> or <code>6</code>; then one letter for each of the lattice's main directions: <code>m</code> for mirror lines across it, <code>g</code> for glide lines, <code>1</code> for neither. The usual short name leaves out the 1s and anything the rest already implies, so p4mm is written p4m.</p>
+    <p><strong>Orbifold names</strong> (Conway's, as in *442) list each kind of feature once: <code>o</code> for a pattern with only slides; a digit <code>n</code> for an n-fold centre on no mirror; <code>*</code> for mirrors, with the digits after it for the points where mirrors cross; and <code>×</code> for a glide that crosses no mirror. Each symbol costs something: <code>o</code> 2, <code>*</code> and <code>×</code> 1, a digit n before the star (n−1)/n and after it (n−1)/2n. For every wallpaper group the costs add up to exactly 2, which is why there are only 17. Frieze names add <code>∞</code>, the far-off ends of the strip, costing 1 (½ after a <code>*</code>); their costs add up to 2 as well. A rosette's name is <code>n</code>, costing (n−1)/n, or <code>*n</code>, costing 1 + (n−1)/2n: always less than 2. That is Conway's "magic theorem" in three cases: costs under 2 make a pattern about a single point (a rosette, or the Penrose tiling's centre), or equally a pattern on a sphere (exactly 2 − 2/N for N copies: *532 costs 119/60); exactly 2, a pattern that repeats across the flat plane; over 2, a pattern that only fits on the hyperbolic plane, as in Escher's Circle Limit prints. A kaleidoscope <code>*pqr</code> costs 1 + (p−1)/2p + (q−1)/2q + (r−1)/2r: for *632 (p6m) that is exactly 2, and for *237, under Hyperbolic, it is 169/84, just over 2. It goes over 2 exactly when its triangle's angles, 180°/p + 180°/q + 180°/r, add up to less than 180°.</p>
+    <h3 id="helpNamesTitle"></h3>
+    <div id="helpNames"></div>
+  </section>
+</footer>
+<script src="src/groups.js"></script>
+<script src="src/motifs.js"></script>
+<script src="src/identify.js"></script>
+<script src="src/tiles.js"></script>
+<script src="src/penrose.js"></script>
+<script src="src/pentagon.js"></script>
+<script src="src/multigrid.js"></script>
+<script src="src/monotile.js"></script>
+<script src="src/notation.js"></script>
+<script src="src/archimedean.js"></script>
+<script src="src/layouts.js"></script>
+<script src="src/hyperbolic.js"></script>
+<script src="src/sphere.js"></script>
+<script src="src/isohedral.js"></script>
+<script src="src/escher.js"></script>
+<script src="src/menus.js"></script>
+<script src="src/design.js"></script>
+<script src="src/finishes.js"></script>
+<script src="src/versions.js"></script>
+<script src="src/discover.js"></script>
+<script src="src/discoverpage.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
